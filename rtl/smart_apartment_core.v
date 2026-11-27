@@ -26,14 +26,19 @@ module smart_apartment_core #(
     output wire [FLOOR_W-1:0]    home_floor,
     output wire [2*FLOOR_W-1:0]  car_floor,        // {B, A}
     output wire [3:0]            car_state,        // {B, A}
-    output wire                  warning
+    output wire                  warning,
+    output wire                  rst,
+    output reg                   confirm_event,
+    output reg                   arrival_event,
+    output reg                   welcome_event,
+    output wire [3:0]            car_dir          // {B, A}
 );
     `include "sa_defs.vh"
     localparam NUM_CARS = 2;
     localparam CAR_W    = 1;
 
     // ===== 입력 처리 =====
-    wire                rst, init_valid, sleep_req;
+    wire                init_valid, sleep_req;
     wire [FLOOR_W-1:0]  init_floor_a, init_floor_b;
     wire [11:0]         key_trigger;
 
@@ -115,6 +120,19 @@ module smart_apartment_core #(
     wire outbound_accept = any_accept && (call_type == CT_OUTBOUND);
     wire return_accept   = any_accept && (call_type == CT_RETURN);
 
+    // 출력 장치용 이벤트는 상태 전이와 같은 에지에 등록하고 독립 펄스로 전달
+    always @(posedge clk or posedge rst) begin
+        if (rst) begin
+            confirm_event <= 1'b0;
+            arrival_event <= 1'b0;
+            welcome_event <= 1'b0;
+        end else begin
+            confirm_event <= outbound_accept || return_accept;
+            arrival_event <= (house_ct == CT_OUTBOUND) && (|ev_pickup_w);
+            welcome_event <= (house_ct == CT_RETURN) && (|ev_dest_w);
+        end
+    end
+
     house_ctrl u_house (.clk(clk), .rst(rst), .sleep_req(sleep_req),
                         .outbound_accept(outbound_accept), .return_accept(return_accept),
                         .pickup_event(|ev_pickup_w), .depart_event(|ev_depart_w),
@@ -125,4 +143,5 @@ module smart_apartment_core #(
     assign house_state = hs;
     assign car_floor   = car_floor_w;
     assign car_state   = car_state_w;
+    assign car_dir     = car_dir_w;
 endmodule
