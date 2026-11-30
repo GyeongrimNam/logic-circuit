@@ -26,7 +26,7 @@ group_end
 lint_top() {
     local top="$1" log="$OUT_DIR/lint_$1.log" fatal style
     group_begin "Lint $top"
-    "$VERILATOR" --lint-only -Wall -Wno-fatal -Irtl/common --top-module "$top" \
+    "$VERILATOR" --lint-only --default-language 1364-2001 -Wall -Wno-fatal -Irtl/common --top-module "$top" \
         rtl/common/*.v rtl/*.v > "$log" 2>&1
     fatal=$(grep -E "^%(Error|Warning-($LINT_FATAL))" "$log")
     style=$(grep -cE "^%Warning-" "$log")
