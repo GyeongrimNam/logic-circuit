@@ -138,6 +138,6 @@ function [ETA_W-1:0] eta_calc;
             default:     t = dist * MOVE_TIME;
         endcase
         if (t > (1 << ETA_W) - 2) t = (1 << ETA_W) - 2;     // 최댓값은 "배정 불가" 전용
-        eta_calc = t;
+        eta_calc = t[ETA_W-1:0];
     end
 endfunction

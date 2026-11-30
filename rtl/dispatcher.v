@@ -90,7 +90,7 @@ module dispatcher #(
     always @(*) begin
         k_floor = 0;
         for (kf = NUM_FLOORS - 1; kf >= 0; kf = kf - 1)
-            if (k_norm[kf]) k_floor = kf + 1;
+            if (k_norm[kf]) k_floor = kf[FLOOR_W-1:0] + 1'b1;
     end
 
     // ===== 4. Round Robin: Pointer부터 순환하며 처음 1인 비트 =====
@@ -103,7 +103,7 @@ module dispatcher #(
             idx = ptr + kh;
             if (idx >= NUM_FLOORS) idx = idx - NUM_FLOORS;
             if (!head_found && unassigned[idx]) begin
-                head_found = 1'b1;  head_floor = idx + 1;
+                head_found = 1'b1;  head_floor = idx[FLOOR_W-1:0] + 1'b1;
             end
         end
     end
@@ -138,7 +138,7 @@ module dispatcher #(
                                       car_dir[kb*2 +: 2], car_floor[kb*FLOOR_W +: FLOOR_W],
                                       rq_type, rq_pick)
                 && (!best_ok || eta_k < best_eta)) begin
-                best_ok = 1'b1;  best_car = kb;  best_eta = eta_k;
+                best_ok = 1'b1;  best_car = kb[CAR_W-1:0];  best_eta = eta_k;
             end
         end
     end

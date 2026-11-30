@@ -84,8 +84,8 @@ module input_ctrl #(
         init_valid_r <= init_now;
         if (init_now) begin
             home_r <= (h >= 2 && h <= NUM_FLOORS) ? h : 2;
-            fa_r   <= a_raw;
-            fb_r   <= b_fix;
+            fa_r   <= a_raw[FLOOR_W-1:0];
+            fb_r   <= b_fix[FLOOR_W-1:0];
         end
     end
 
