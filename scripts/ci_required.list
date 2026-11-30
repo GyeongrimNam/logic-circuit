@@ -1,0 +1,11 @@
+# 최종 검증(final-validation) 필수 항목. 형식: 종류|대상|설명
+#   module : rtl/*.v에 해당 모듈이 있어야 함
+#   test   : 해당 TB 파일이 있어야 함
+#   xdc    : 해당 XDC에 미할당(TBD, 미할당) 표시가 없어야 함
+# 기본 CI에서는 NOT IMPLEMENTED로 표시만 하고, 강화 CI에서는 실패로 처리한다.
+module|smart_apartment_top|통합 Top 모듈
+xdc|constraints/smart_apartment.xdc|통합 XDC 핀 할당(키패드, FND)
+test|tb/tb_core.v|코어 통합 TB
+test|tb/tb_core_interface.v|코어 인터페이스 TB
+test|tb/tb_home.v|출력부 TB
+test|tb/system/tb_system.v|시스템 통합 TB

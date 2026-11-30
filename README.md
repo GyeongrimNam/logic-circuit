@@ -289,9 +289,25 @@ stateDiagram-v2
 | [home_top.v](rtl/home_top.v) | 스마트홈 출력부 최상위. 서보·스텝모터·LED·피에조·LCD 구동부 연결 ([HOME.md](HOME.md)) |
 | [home_standalone_top.v](rtl/home_standalone_top.v) | 스마트홈 출력부 보드 단독 테스트용 래퍼 |
 | [rtl/common/](rtl/common/) | 입력·타이밍 회로와 [기본 파라미터](rtl/common/sa_params.vh), [상태 인코딩](rtl/common/sa_defs.vh), [공통 판정 함수](rtl/common/sa_func.vh)를 제공 |
-| [tb/](tb/) | 단위·통합 Testbench를 제공 |
+| [tb/](tb/) | 단위·통합 Testbench를 제공. [tb/system/](tb/system/)은 코어와 출력부를 연결한 시스템 통합 Testbench |
 | [constraints/](constraints/) | 보드 핀과 클럭 제약을 정의 |
-| [scripts/ci_test.sh](scripts/ci_test.sh) | Icarus Verilog로 단위·통합 Testbench를 실행 |
-| [.github/workflows/ci.yml](.github/workflows/ci.yml) | GitHub Actions에서 테스트 스크립트를 실행 |
+| [scripts/ci_test.sh](scripts/ci_test.sh) | 기본 CI. Icarus Verilog로 `tb/tb_*.v` 전체를 실행 |
+| [scripts/ci_strict.sh](scripts/ci_strict.sh) | 강화 CI. 필수 항목, Lint, Top 컴파일, XDC 대조, 시스템 통합 Testbench |
+| [scripts/ci_required.list](scripts/ci_required.list) | 최종 검증 필수 항목 목록 |
+| [.github/workflows/ci.yml](.github/workflows/ci.yml) | GitHub Actions에서 기본·강화 CI를 실행 |
 
-로컬에서는 Icarus Verilog를 설치한 뒤 저장소 루트에서 `bash scripts/ci_test.sh`로 같은 테스트를 실행.
+## 10. CI
+
+| CI | 실행 조건 | 검증 항목 | 실패 기준 |
+| --- | --- | --- | --- |
+| 기본 (`test`) | `main` 대상 PR, `main` Push(병합 포함) | 개별 Testbench 전체 컴파일·실행 | 컴파일 오류, `CHECK FAILED`, `TEST PASSED` 없음, Timeout(120초) |
+| 강화 (`final-validation`) | `main` Push(병합 포함)만 | 필수 항목, Verilator Lint, Top 컴파일, Top 포트–XDC 대조, 시스템 통합 Testbench | 필수 항목 누락, 주요 Lint 위반, 컴파일 오류, 핀 미할당·중복, 통합 Testbench 실패 |
+
+- 강화 CI는 기본 CI의 개별 Testbench를 다시 실행하지 않는다. 연속 병합 시 진행 중인 이전 실행은 취소되고 마지막 커밋만 검증한다.
+- 월요일 순차 병합 후 마지막 병합 커밋의 강화 CI 결과로 전체 시스템 상태를 확인한다.
+- 기본 CI에서 미구현 필수 항목은 `NOT IMPLEMENTED`로 표시만 하고 실패로 처리하지 않는다. 강화 CI에서는 실패로 처리한다.
+- Lint는 Latch, 다중 구동, 조합 루프, 포트 누락, 폭 잘림 등 주요 위반만 실패로 처리하고, 미사용 신호 같은 스타일 경고는 보고만 한다.
+- 실패 항목은 실행 로그 끝의 `CI SUMMARY` 표에서 확인한다.
+- Vivado 합성, 구현, 타이밍, Bitstream은 GitHub 호스팅 Runner에서 실행할 수 없어(설치 용량, 라이선스 로그인) 로컬 최종 검증으로 수행한다. 합성·구현 경고 확인, 타이밍 위반(WNS < 0) 없음, Bitstream 생성, 보드 동작 확인 순서로 진행한다.
+
+로컬에서는 저장소 루트에서 `bash scripts/ci_test.sh`(Icarus Verilog 필요), `bash scripts/ci_strict.sh`(Icarus Verilog, Verilator 필요)로 같은 검증을 실행한다.
