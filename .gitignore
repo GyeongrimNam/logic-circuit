@@ -1,0 +1,27 @@
+# Vivado 프로젝트 (scripts/create_project.tcl 이 vivado/ 에 생성)
+vivado/
+
+# Vivado 실행 부산물
+.Xil/
+*.jou
+*.str
+vivado*.log
+vivado*.backup.log
+vivado*.backup.jou
+hs_err_pid*.log
+webtalk*
+
+# 시뮬레이션·합성·구현 결과물
+xsim.dir/
+*.wdb
+*.pb
+*.dcp
+*.bit
+*.bin
+*.ltx
+*.cache/
+*.gen/
+*.hw/
+*.runs/
+*.sim/
+*.ip_user_files/

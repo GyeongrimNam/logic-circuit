@@ -8,14 +8,23 @@
 set_property -dict { PACKAGE_PIN B6   IOSTANDARD LVCMOS33 } [get_ports clk]
 create_clock -name sys_clk -period 1000.000 [get_ports clk]
 
-## ---- DIP 1~4 : 우리 집 층 (dip[0] = DIP 1 = MSB) ----
+## ---- DIP 1~8 : dip[0] = DIP 1 ... dip[7] = DIP 8 (DIP 1~4 우리 집 층, MSB = DIP 1) ----
 set_property -dict { PACKAGE_PIN Y1   IOSTANDARD LVCMOS33 } [get_ports {dip[0]}]
 set_property -dict { PACKAGE_PIN W3   IOSTANDARD LVCMOS33 } [get_ports {dip[1]}]
 set_property -dict { PACKAGE_PIN U2   IOSTANDARD LVCMOS33 } [get_ports {dip[2]}]
 set_property -dict { PACKAGE_PIN T1   IOSTANDARD LVCMOS33 } [get_ports {dip[3]}]
-## TBD: dip[4] (DIP 5 취침), dip[7] (DIP 8 초기화), dip[5:6] 미사용
+## DIP 5 (취침), DIP 6~7 (미사용), DIP 8 (초기화). 핵심 제어부의 dip[7:0] 포트 전체에 핀 할당
+set_property -dict { PACKAGE_PIN W4   IOSTANDARD LVCMOS33 } [get_ports {dip[4]}]
+set_property -dict { PACKAGE_PIN W1   IOSTANDARD LVCMOS33 } [get_ports {dip[5]}]
+set_property -dict { PACKAGE_PIN V4   IOSTANDARD LVCMOS33 } [get_ports {dip[6]}]
+set_property -dict { PACKAGE_PIN U4   IOSTANDARD LVCMOS33 } [get_ports {dip[7]}]
 
-## ---- Keypad keypad[11:0] : TBD (PUSH SWITCH 모드 12키 핀 확인 필요) ----
+## ---- Keypad keypad[11:0] : 미할당 ----
+## 핀맵에 KEY01~KEY12 핀(K4 N8 N4 N1 P6 N6 L5 J2 K2 L7 L1 K6)은 있으나, keypad[11:0] 각 비트와
+## 키 라벨(1~9, *, 0, #)의 대응이 핀맵에 없어 임의로 할당하지 않음. 대응 확인 후 추가.
+
+## ---- FND (8자리 AR_SEG_*, 1자리 SEG_*) : 미할당 ----
+## 현재 Top·RTL에 FND 포트가 없어 할당하지 않음. 포트 정의 후 핀맵의 해당 핀을 사용.
 
 ## ---- Servo : SERVO_CTRL (AA22) ----
 set_property -dict { PACKAGE_PIN AA22 IOSTANDARD LVCMOS33 } [get_ports servo]
