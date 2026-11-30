@@ -1,21 +1,20 @@
 #!/usr/bin/env bash
+# 기본 CI: 전체 개별 Testbench 컴파일·실행 (Icarus Verilog)
+#   실패, 컴파일 오류, Timeout이 하나라도 있으면 실패. 나머지 TB도 끝까지 실행
+#   미구현 필수 항목은 NOT IMPLEMENTED로 표시만 함
 
-set -e
 set -o pipefail
+cd "$(dirname "$0")/.."
+source scripts/ci_lib.sh
 
 for tb in tb/tb_*.v; do
-    name=$(basename "$tb" .v)
-
-    echo "Compiling $name"
-
-    iverilog -g2005 -I rtl/common -I tb/common \
-        -s "$name" \
-        -o "/tmp/$name.vvp" \
-        rtl/common/*.v rtl/*.v "$tb"
-
-    echo "Testing $name"
-
-    timeout 120s vvp "/tmp/$name.vvp" | grep "TEST PASSED"
+    run_tb "$tb"
 done
 
-echo "ALL TESTS PASSED"
+report_required basic
+
+if print_summary; then
+    echo "ALL TESTS PASSED"
+else
+    exit 1
+fi

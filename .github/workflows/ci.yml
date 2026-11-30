@@ -1,5 +1,8 @@
 name: FPGA CI
 
+# 기본 CI  (test)             : main 대상 PR, main Push(병합 포함). 전체 개별 TB (scripts/ci_test.sh)
+# 강화 CI  (final-validation) : main Push(병합 포함)만. 필수 항목, Lint, Top 컴파일, XDC 대조,
+#                               시스템 통합 TB (scripts/ci_strict.sh). 개별 TB는 다시 실행하지 않음
 on:
   push:
     branches:
@@ -10,9 +13,13 @@ on:
       - main
 
 jobs:
-  test:
+  basic:
+    name: test
     runs-on: ubuntu-latest
-    
+    timeout-minutes: 20
+    concurrency:
+      group: basic-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
 
     steps:
       - name: Checkout repository
@@ -25,3 +32,24 @@ jobs:
 
       - name: Run Testbench
         run: bash scripts/ci_test.sh
+
+  final:
+    name: final-validation
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: final-${{ github.ref }}
+      cancel-in-progress: true          # 연속 병합 시 마지막 커밋만 검증
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Icarus Verilog and Verilator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog verilator
+
+      - name: Run final validation
+        run: bash scripts/ci_strict.sh
