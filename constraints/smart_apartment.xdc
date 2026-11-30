@@ -34,4 +34,26 @@ set_property -dict { PACKAGE_PIN W2   IOSTANDARD LVCMOS33 } [get_ports {led_b[1]
 set_property -dict { PACKAGE_PIN R5   IOSTANDARD LVCMOS33 } [get_ports {led_b[2]}]
 set_property -dict { PACKAGE_PIN T3   IOSTANDARD LVCMOS33 } [get_ports {led_b[3]}]
 
-## ---- TBD: 8자리 FND, 1자리 FND, 스텝모터, 피에조, LCD (O-7, O-10) ----
+## ---- Step Motor : step[3:0] = {A, B, /A, /B} ----
+set_property -dict { PACKAGE_PIN Y20  IOSTANDARD LVCMOS33 } [get_ports {step[3]}]
+set_property -dict { PACKAGE_PIN Y22  IOSTANDARD LVCMOS33 } [get_ports {step[2]}]
+set_property -dict { PACKAGE_PIN AA20 IOSTANDARD LVCMOS33 } [get_ports {step[1]}]
+set_property -dict { PACKAGE_PIN AA21 IOSTANDARD LVCMOS33 } [get_ports {step[0]}]
+
+## ---- Piezo : PIEZO (Y21) ----
+set_property -dict { PACKAGE_PIN Y21  IOSTANDARD LVCMOS33 } [get_ports piezo]
+
+## ---- Text LCD ----
+set_property -dict { PACKAGE_PIN G6   IOSTANDARD LVCMOS33 } [get_ports lcd_rs]
+set_property -dict { PACKAGE_PIN D6   IOSTANDARD LVCMOS33 } [get_ports lcd_rw]
+set_property -dict { PACKAGE_PIN A6   IOSTANDARD LVCMOS33 } [get_ports lcd_e]
+set_property -dict { PACKAGE_PIN A4   IOSTANDARD LVCMOS33 } [get_ports {lcd_data[0]}]
+set_property -dict { PACKAGE_PIN B2   IOSTANDARD LVCMOS33 } [get_ports {lcd_data[1]}]
+set_property -dict { PACKAGE_PIN C3   IOSTANDARD LVCMOS33 } [get_ports {lcd_data[2]}]
+set_property -dict { PACKAGE_PIN D4   IOSTANDARD LVCMOS33 } [get_ports {lcd_data[3]}]
+set_property -dict { PACKAGE_PIN A2   IOSTANDARD LVCMOS33 } [get_ports {lcd_data[4]}]
+set_property -dict { PACKAGE_PIN C5   IOSTANDARD LVCMOS33 } [get_ports {lcd_data[5]}]
+set_property -dict { PACKAGE_PIN C1   IOSTANDARD LVCMOS33 } [get_ports {lcd_data[6]}]
+set_property -dict { PACKAGE_PIN D1   IOSTANDARD LVCMOS33 } [get_ports {lcd_data[7]}]
+
+## ---- TBD: 8자리 FND, 1자리 FND (O-7, O-10) ----
