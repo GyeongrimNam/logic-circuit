@@ -71,7 +71,7 @@ module tb_smart_apartment_top;
     wire [7:0] lcd_data1, ar_seg1, ar_sel1, seg1;
 
     smart_apartment_top #(
-        .CLK_FREQ(F), .KEY_ACTIVE_LOW(1), .FND_SEG_ACTIVE_LOW(1), .FND_SEL_ACTIVE_LOW(1),
+        .CLK_FREQ(F), .KEY_ACTIVE_LOW(1), .FND_SEG_ACTIVE_LOW(1), .FND_SEL_ACTIVE_LOW(0),
         .FND_S0_LEFT(0), .FND1_SEG_ACTIVE_LOW(1)
     ) dut1 (
         .clk(clk), .keypad(~keypad), .dip(dip),
@@ -80,8 +80,8 @@ module tb_smart_apartment_top;
         .ar_seg(ar_seg1), .ar_sel(ar_sel1), .seg(seg1)
     );
 
-    tb_fnd_mon #(.SEG_AL(0), .SEL_AL(0), .S0_LEFT(1)) mon0 (.clk(clk), .ar_seg(ar_seg0), .ar_sel(ar_sel0));
-    tb_fnd_mon #(.SEG_AL(1), .SEL_AL(1), .S0_LEFT(0)) mon1 (.clk(clk), .ar_seg(ar_seg1), .ar_sel(ar_sel1));
+    tb_fnd_mon #(.SEG_AL(0), .SEL_AL(1), .S0_LEFT(1)) mon0 (.clk(clk), .ar_seg(ar_seg0), .ar_sel(ar_sel0));
+    tb_fnd_mon #(.SEG_AL(1), .SEL_AL(0), .S0_LEFT(0)) mon1 (.clk(clk), .ar_seg(ar_seg1), .ar_sel(ar_sel1));
 
     integer pz0 = 0;
     integer pz1 = 0;

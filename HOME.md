@@ -289,7 +289,7 @@ DIP 5만 올리면 `000 → 100`이라 실제 시스템처럼 HOME ↔ SLEEP 전
 - 귀가 후 문 열림 시간은 핵심 제어부의 `RETURN_STOP_TIME`(기본 2초)을 따른다. 처음 계획한 3초로 하려면 코어 parameter를 3으로 바꾼다.
 - 리셋 중 LED는 `house_state = HOME`이므로 흰색으로 켜진다.
 - 단독 테스트에서는 `home_floor`를 보정하지 않으므로 DIP 1~4가 10 이상이면 LCD에 숫자 대신 `:` 등이 표시된다.
-- FND 세그먼트·자리 선택 극성과 S0 위치는 보드에서 확인하지 않았다 (11절 보드 확인).
+- FND 자리 선택은 수업 자료 기준 active-low(기본값 `FND_SEL_ACTIVE_LOW = 1`)로 두었다. 세그먼트 극성과 S0 위치는 보드에서 확인하지 않았다 (11절 보드 확인).
 
 ## 11. 통합 Top과 FND
 
@@ -334,13 +334,13 @@ keypad[11:0], dip[7:0] ─▶ smart_apartment_core ─┬─ house_state, door_o
 | `KEY_ACTIVE_LOW` | 0 | 1이면 키 눌림 = 0 (코어로 전달) |
 | `FND_DIGIT_US` | 1000 | 8자리 FND 자리당 점등 시간 |
 | `FND_SEG_ACTIVE_LOW` | 0 | 1이면 8자리 세그먼트 0 = 켜짐 |
-| `FND_SEL_ACTIVE_LOW` | 0 | 1이면 자리 선택 0 = 선택 |
+| `FND_SEL_ACTIVE_LOW` | 1 | 1이면 자리 선택 0 = 선택. 4주차 수업 자료("표시할 7-Segment의 common 단자를 0으로 입력") 기준 |
 | `FND_S0_LEFT` | 1 | 1이면 S0이 맨 왼쪽 자리, 0이면 S0이 맨 오른쪽 |
 | `FND1_SEG_ACTIVE_LOW` | 0 | 1이면 1자리 세그먼트 0 = 켜짐 |
 
 home_top의 서보·소리·LCD parameter는 Top에서 넘기지 않으므로 home_top 기본값을 쓴다. 보정이 필요하면 Top의 `u_home` 인스턴스에 override를 추가한다.
 
-**Testbench** · [tb_smart_apartment_top.v](tb/tb_smart_apartment_top.v)는 `CLK_FREQ = 10000`인 Top 두 개를 돌린다. `dut0`은 모든 극성 기본값, `dut1`은 키·세그먼트·자리 선택이 모두 active-low이고 S0이 오른쪽이다.
+**Testbench** · [tb_smart_apartment_top.v](tb/tb_smart_apartment_top.v)는 `CLK_FREQ = 10000`인 Top 두 개를 돌린다. `dut0`은 모든 극성 기본값(자리 선택만 active-low), `dut1`은 키·세그먼트가 active-low, 자리 선택이 active-high이고 S0이 오른쪽이다. 두 극성을 모두 검사한다.
 
 | 단계 | 입력 | 기대 결과 |
 | --- | --- | --- |
