@@ -5,7 +5,7 @@ module smart_apartment_top #(
     parameter KEY_ACTIVE_LOW      = 0,
     parameter FND_DIGIT_US        = 1000,
     parameter FND_SEG_ACTIVE_LOW  = 0,
-    parameter FND_SEL_ACTIVE_LOW  = 0,
+    parameter FND_SEL_ACTIVE_LOW  = 1,
     parameter FND_S0_LEFT         = 1,
     parameter FND1_SEG_ACTIVE_LOW = 0
 )(
