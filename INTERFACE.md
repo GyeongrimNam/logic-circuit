@@ -88,6 +88,6 @@
 
 1. `smart_apartment_top`에 보드 입력 `clk`, `keypad[11:0]`, `dip[7:0]`을 두고 `smart_apartment_core`에 연결.
 2. 같은 `clk`와 코어의 `rst`를 구동부에 연결. 코어 상태와 이벤트는 FPGA 내부 배선으로 구동부마다 필요한 신호만 전달.
-3. 구동부에서 만든 물리 신호를 Top 출력에 연결. 현재 XDC에 정의된 출력은 `servo` 1비트, `led_r[3:0]`, `led_g[3:0]`, `led_b[3:0]`. FND, 스텝모터, 피에조, LCD의 물리 출력 포트와 핀은 확정 후 추가. [보드 핀 제약](constraints/smart_apartment.xdc)
+3. 구동부에서 만든 물리 신호를 Top 출력에 연결. 현재 XDC에 정의된 출력은 `servo`, `step[3:0]`, `led_r/g/b[3:0]`, `piezo`, LCD(`lcd_rs`, `lcd_rw`, `lcd_e`, `lcd_data[7:0]`), FND(`ar_seg[7:0]`, `ar_sel[7:0]`, `seg[7:0]`). 입력 `keypad[11:0]`도 핀이 할당되어 있으며, 키 라벨 대응과 FND 극성은 보드 동작 검증 전. [보드 핀 제약](constraints/smart_apartment.xdc)
 
 향후 코어 내부를 리팩토링해도 이 명세의 공개 포트 이름·방향·폭·인코딩, Reset 및 이벤트 타이밍을 유지. [인터페이스 Testbench](tb/tb_core_interface.v)는 공개 포트만으로 이 계약을 검증.
