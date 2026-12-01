@@ -6,7 +6,8 @@
 
 - 집 상태 FSM과 현관문 열림/닫힘 판단은 핵심 제어부의 [house_ctrl.v](rtl/house_ctrl.v)가 담당한다. 출력부는 그 결과를 따르기만 한다.
 - 출력부가 직접 판단하는 것은 소리 선택(동시 이벤트 우선순위, 취침 켜짐/꺼짐 확인음)뿐이다.
-- 키패드·DIP 입력 처리, 배정, 엘리베이터 FSM, LFSR, FND는 범위 밖(엘리베이터 파트).
+- 통합 Top `smart_apartment_top`과 FND 구동부 `fnd_display`도 이 문서 범위다 (11절).
+- 키패드·DIP 입력 처리, 배정, 엘리베이터 FSM, LFSR는 범위 밖(엘리베이터 파트). 통합 XDC 핀 할당은 팀원 담당.
 - 보드: Combo II-DLD, xc7s75fgga484-1, Vivado 2020.1, 클럭 1 MHz. 출력부 RTL은 Verilog-2001 문법만 사용.
 
 ## 2. 모듈 구조와 파일
@@ -34,6 +35,10 @@ smart_apartment_core (팀원)                    home_top
 | [rtl/lcd_text.v](rtl/lcd_text.v) | HD44780 8비트 초기화와 32글자 주기 갱신 |
 | [rtl/home_standalone_top.v](rtl/home_standalone_top.v) | 보드 단독 테스트용 래퍼. 버튼·DIP를 동기화·디바운스·에지 검출해 home_top 입력으로 연결 |
 | [tb/tb_home.v](tb/tb_home.v) | home_top 자동 판정 Testbench |
+| [rtl/smart_apartment_top.v](rtl/smart_apartment_top.v) | 보드 통합 Top. 코어, home_top, fnd_display 연결 (11절) |
+| [rtl/fnd_display.v](rtl/fnd_display.v) | 8자리 FND 스캔(승강기 A·B 층), 1자리 FND(우리 집 층) |
+| [rtl/seg7_decode.v](rtl/seg7_decode.v) | 숫자 0~9 → 7세그먼트 패턴 (조합 회로) |
+| [tb/tb_smart_apartment_top.v](tb/tb_smart_apartment_top.v) | 통합 Top 배선과 FND 자동 판정 Testbench |
 | [constraints/smart_apartment.xdc](constraints/smart_apartment.xdc) | 통합 Top 핀. 스텝모터·피에조·LCD 핀 추가 |
 | [constraints/home_standalone.xdc](constraints/home_standalone.xdc) | `home_standalone_top` 전용 핀 |
 
@@ -236,7 +241,7 @@ Testbench는 `CLK_FREQ = 10000`인 `dut`(100배 빠름)와 기본값 1 MHz인 `d
 
 **파형에서 볼 신호** · `hs`, `door`, `conf`, `warn`, `arr`, `wel`, `servo`, `step`, `led_r/g/b`, `piezo`, `lcd_e`, `lcd_rs`, `lcd_data`, `dut.u_buzz.cur_id`, `dut.u_buzz.idx`, `dut.u_buzz.playing`, `dut.u_lcd.phase`, `dut.u_lcd.idx`.
 
-GitHub의 CI(`scripts/ci_test.sh`)도 `tb/tb_*.v`를 전부 Icarus Verilog로 돌리므로 `develop` push나 `main` PR 때 `tb_home`이 자동으로 검증된다.
+GitHub의 CI(`scripts/ci_test.sh`)도 `tb/tb_*.v`를 전부 Icarus Verilog로 돌리므로 `main` 대상 PR과 `main` 병합 때 자동으로 검증된다.
 
 ## 9. 보드 단독 테스트
 
@@ -279,10 +284,75 @@ DIP 5만 올리면 `000 → 100`이라 실제 시스템처럼 HOME ↔ SLEEP 전
 
 - LCD 타이밍(40 ms, 50 µs, 2 ms, E 1 µs)은 데이터시트 기준이고 보드에서 검증하지 않았다. 글자가 깨지면 `LCD_CMD_US`, `LCD_E_US`를 늘리고, 그래도 안 되면 초기화 0x38을 3회 반복하는 방식으로 바꿔야 한다.
 - 서보 펄스 폭은 보드별 보정 필요 (6절).
-- Full Color LED와 스텝모터 출력은 active-high로 가정했다. 반대로 켜지면 극성을 확인해야 한다.
+- DIP(ON = 1)와 스텝모터(1 = 코일 통전)는 보드에서 active-high로 확인했다. Full Color LED는 실습 코드 기준 active-high.
 - 피에조는 수동(passive) 부저로 가정하고 사각파를 출력한다.
 - 귀가 후 문 열림 시간은 핵심 제어부의 `RETURN_STOP_TIME`(기본 2초)을 따른다. 처음 계획한 3초로 하려면 코어 parameter를 3으로 바꾼다.
 - 리셋 중 LED는 `house_state = HOME`이므로 흰색으로 켜진다.
-- 통합 Top `smart_apartment_top`은 아직 없다. 코어 출력과 home_top 포트를 같은 이름으로 연결하면 된다.
 - 단독 테스트에서는 `home_floor`를 보정하지 않으므로 DIP 1~4가 10 이상이면 LCD에 숫자 대신 `:` 등이 표시된다.
-- Testbench는 로컬 시뮬레이터 없이 작성했다. Vivado 또는 CI에서 첫 실행 결과를 확인해야 한다.
+- FND 세그먼트·자리 선택 극성과 S0 위치는 보드에서 확인하지 않았다 (11절 보드 확인).
+
+## 11. 통합 Top과 FND
+
+**연결 구조**
+
+```
+keypad[11:0], dip[7:0] ─▶ smart_apartment_core ─┬─ house_state, door_open, home_floor, rst, 이벤트 ─▶ home_top ─▶ servo, step, led, piezo, lcd
+                                                 └─ car_floor[7:0], home_floor[3:0] ────────────────▶ fnd_display ─▶ ar_seg, ar_sel, seg
+```
+
+- `smart_apartment_core`의 `car_state`, `car_dir`는 사용하지 않는다.
+- `home_top`은 코어의 `rst`를 비동기 Reset으로 받는다. `fnd_display`는 Reset 입력이 없고 선언 초기값으로 시작해 리셋 중에도 계속 표시한다 (팀원 `input_ctrl`, `sync_debounce`와 같은 예외).
+
+**Top 포트 (XDC 작성용)**
+
+| 포트 | 방향 | 비트 순서 | 핀맵 이름 → 핀 |
+| --- | --- | --- | --- |
+| `clk`, `dip[7:0]`, `servo`, `step[3:0]`, `led_r/g/b[3:0]`, `piezo`, `lcd_*` | | 현재 `smart_apartment.xdc`와 같음 | 기존 할당 그대로 |
+| `keypad[11:0]` | 입력 | `[0]`~`[8]` = 키 1~9, `[9]` = `*`, `[10]` = `0`, `[11]` = `#` | KEY01~KEY12 → K4 N8 N4 N1 P6 N6 L5 J2 K2 L7 L1 K6 (`keypad[i]` = KEY(i+1)) |
+| `ar_seg[7:0]` | 출력 | `[0]`~`[6]` = a~g, `[7]` = dp | AR_SEG_A~G, DP → F1 F5 E2 E4 J1 J3 J7 H2 |
+| `ar_sel[7:0]` | 출력 | `[i]` = S*i* | AR_SEG_S0~S7 → H4 H6 G1 G3 L6 K1 K3 K5 |
+| `seg[7:0]` | 출력 | `[0]`~`[6]` = a~g, `[7]` = dp | SEG_A~G, DP → P1 P3 P7 N3 T5 R2 R4 R6 |
+
+키패드 맨 아랫줄이 `* 0 #` 순서인 것은 보드에서 확인했다. 위 핀 중 다른 장치와 겹치는 핀은 없다.
+
+**표시**
+
+| FND | 내용 |
+| --- | --- |
+| 8자리 (왼쪽부터) | `A` · 공백 · 공백 · A 층 · `b` · 공백 · 공백 · B 층. 예: `A  3b  7` |
+| 1자리 | 우리 집 층 (`home_floor`) |
+
+- 숫자는 0~9만 표시하고 그 밖의 값은 공백. dp는 항상 꺼짐.
+- 리셋 중(DIP 8 ON)에도 코어가 유지하는 층 값을 계속 표시한다. 전원 투입 직후 1자리 FND는 `2`.
+- 자리 하나를 `FND_DIGIT_US` 동안 켜고 다음 자리로 넘어간다. 기본 1 ms, 8자리 한 바퀴 8 ms (125 Hz).
+
+**parameter** (`smart_apartment_top`에서 지정)
+
+| parameter | 기본값 | 의미 |
+| --- | --- | --- |
+| `CLK_FREQ` | `SA_CLK_FREQ` | 코어, home_top, fnd_display에 같은 값 전달 |
+| `KEY_ACTIVE_LOW` | 0 | 1이면 키 눌림 = 0 (코어로 전달) |
+| `FND_DIGIT_US` | 1000 | 8자리 FND 자리당 점등 시간 |
+| `FND_SEG_ACTIVE_LOW` | 0 | 1이면 8자리 세그먼트 0 = 켜짐 |
+| `FND_SEL_ACTIVE_LOW` | 0 | 1이면 자리 선택 0 = 선택 |
+| `FND_S0_LEFT` | 1 | 1이면 S0이 맨 왼쪽 자리, 0이면 S0이 맨 오른쪽 |
+| `FND1_SEG_ACTIVE_LOW` | 0 | 1이면 1자리 세그먼트 0 = 켜짐 |
+
+home_top의 서보·소리·LCD parameter는 Top에서 넘기지 않으므로 home_top 기본값을 쓴다. 보정이 필요하면 Top의 `u_home` 인스턴스에 override를 추가한다.
+
+**Testbench** · [tb_smart_apartment_top.v](tb/tb_smart_apartment_top.v)는 `CLK_FREQ = 10000`인 Top 두 개를 돌린다. `dut0`은 모든 극성 기본값, `dut1`은 키·세그먼트·자리 선택이 모두 active-low이고 S0이 오른쪽이다.
+
+| 단계 | 입력 | 기대 결과 |
+| --- | --- | --- |
+| 전원 투입 | DIP 8 ON | `rst` = 1, 1자리 `2`, 8자리가 `A`/`b`와 코어의 `car_floor`를 10 사이클 간격으로 스캔 |
+| 리셋 해제 | DIP 1~4 = `0111`, DIP 8 OFF | 우리 집 층 7, A·B 층 1~9, FND 표시가 코어 값과 일치 |
+| 외출 | `#` | 두 Top 모두 PREP_OUT, 확인음이 `piezo`까지 전달, LED 흰색 |
+| 운행 중 리셋 | DIP 1~4 = `1000`, DIP 8 ON | 1자리는 7 유지, 8자리 스캔 계속, 스텝·피에조 정지 |
+| 재해제 | DIP 8 OFF | 우리 집 층 8, FND가 새 시작 층과 일치 |
+
+**보드 확인** · Top을 `smart_apartment_top`으로, `smart_apartment.xdc`만 활성화한다 (`scripts/create_project.tcl`의 `top=smart_apartment_top`).
+
+1. 8자리에서 `A`가 맨 오른쪽에 나오면 `FND_S0_LEFT = 0`.
+2. 꺼져야 할 자리가 켜지고 켜져야 할 자리가 꺼지면 `FND_SEL_ACTIVE_LOW`를 반대로.
+3. 숫자 모양이 반전(꺼질 획이 켜짐)되면 `FND_SEG_ACTIVE_LOW`, 1자리는 `FND1_SEG_ACTIVE_LOW`를 반대로.
+4. 키 1~9, `*`, `0`, `#`이 뗄 때 동작하면 `KEY_ACTIVE_LOW = 1`.

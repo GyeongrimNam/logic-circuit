@@ -4,7 +4,7 @@
 
 9층 아파트의 엘리베이터 2대를 제어하고, 입주민의 외출·귀가·취침에 따라 집 상태와 출력 장치를 제어하는 FPGA 기반 스마트 아파트 시스템.
 
-**출력 장치 제어부** · 스마트홈 출력부(서보, 스텝모터, Full Color LED, 피에조, LCD) 구현. FND 구현 예정. [스마트홈 출력부 문서](HOME.md)
+**출력 장치 제어부** · 스마트홈 출력부(서보, 스텝모터, Full Color LED, 피에조, LCD), FND, 통합 Top `smart_apartment_top` 구현. 통합 XDC의 키패드·FND 핀은 미할당. [스마트홈 출력부 문서](HOME.md)
 
 ## 2. 시스템 구조 및 설계 기준
 
@@ -266,14 +266,14 @@ stateDiagram-v2
 
 ## 8. 출력 장치 제어
 
-스마트홈 출력부(서보, 스텝모터, Full Color LED, 피에조, LCD)는 [home_top.v](rtl/home_top.v)로 구현되었으며, 상태별 동작과 parameter는 [스마트홈 출력부 문서](HOME.md) 참조. FND 구동은 후속 구현 예정입니다.
+스마트홈 출력부(서보, 스텝모터, Full Color LED, 피에조, LCD)는 [home_top.v](rtl/home_top.v)로 구현되었으며, 상태별 동작과 parameter는 [스마트홈 출력부 문서](HOME.md) 참조. FND 구동은 [fnd_display.v](rtl/fnd_display.v), 보드 통합은 [smart_apartment_top.v](rtl/smart_apartment_top.v) (HOME.md 11절).
 
 코어 출력의 포트, 타이밍 및 장치별 연결 기준은 [코어–출력부 인터페이스 명세](INTERFACE.md) 참조.
 
 | 출력 장치 | 구현된 제어 신호 | 구동부 역할 | 구동부 상태 |
 | --- | --- | --- | --- |
 | 서보 | 문 상태 | 문 상태 신호를 열림·닫힘 위치에 해당하는 제어 펄스로 변환 | 구현 |
-| FND | 승강기 층, 우리 집 층 | 승강기 층과 우리 집 층 표시 | 구현 예정 |
+| FND | 승강기 층, 우리 집 층 | 승강기 층과 우리 집 층 표시 | 구현 |
 | LED·스텝모터·LCD | 집 상태 | 집 상태에 따라 장치 구동 또는 표시 | 구현 |
 | 피에조 | 경고, 확인·도착·환영 이벤트 | 이벤트별 알림음 출력 | 구현 |
 
@@ -288,6 +288,8 @@ stateDiagram-v2
 | [house_ctrl.v](rtl/house_ctrl.v) | 집 상태와 현관문 신호를 갱신 |
 | [home_top.v](rtl/home_top.v) | 스마트홈 출력부 최상위. 서보·스텝모터·LED·피에조·LCD 구동부 연결 ([HOME.md](HOME.md)) |
 | [home_standalone_top.v](rtl/home_standalone_top.v) | 스마트홈 출력부 보드 단독 테스트용 래퍼 |
+| [smart_apartment_top.v](rtl/smart_apartment_top.v) | 보드 통합 Top. 코어, 출력부, FND 연결 |
+| [fnd_display.v](rtl/fnd_display.v), [seg7_decode.v](rtl/seg7_decode.v) | 8자리 FND 스캔(승강기 A·B 층), 1자리 FND(우리 집 층) |
 | [rtl/common/](rtl/common/) | 입력·타이밍 회로와 [기본 파라미터](rtl/common/sa_params.vh), [상태 인코딩](rtl/common/sa_defs.vh), [공통 판정 함수](rtl/common/sa_func.vh)를 제공 |
 | [tb/](tb/) | 단위·통합 Testbench를 제공. [tb/system/](tb/system/)은 코어와 출력부를 연결한 시스템 통합 Testbench |
 | [constraints/](constraints/) | 보드 핀과 클럭 제약을 정의 |
