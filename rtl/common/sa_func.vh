@@ -133,8 +133,8 @@ function [ETA_W-1:0] eta_calc;
     input [TIME_W-1:0]     remaining;
     input [NUM_FLOORS-1:0] m;
     input [FLOOR_W-1:0]    c;
-    integer dist, n, t, i, topf, lead;
-    reg [FLOOR_W-1:0] lo, hi;
+    integer dist, n, t, i, lead;
+    reg [FLOOR_W-1:0] lo, hi, topf;
     begin
         dist = (c > cur) ? (c - cur) : (cur - c);
         lo   = (c > cur) ? cur : c;
@@ -143,7 +143,7 @@ function [ETA_W-1:0] eta_calc;
         lead = (state == CAR_MOVING) ? 1 : 0;                   // MOVING: 잔여가 첫 층 이동 포함
         topf = 0;                                               // cur 위의 최상단 탑승 층 (없으면 0)
         for (i = 1; i <= NUM_FLOORS; i = i + 1)
-            if (m[i-1] && i > cur) topf = i;
+            if (m[i-1] && i > cur) topf = i[FLOOR_W-1:0];
         if (state != CAR_IDLE && dir == DIR_UP && topf > c) begin
             // 최상단까지 상승, 정차 후 하강하며 c에서 정차. 내려오는 길의 정차는 c와 최상단 사이
             n = popcount(m & mask_above(c) & mask_below(topf));
