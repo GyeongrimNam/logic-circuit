@@ -7,6 +7,8 @@
   - Top에 없는 포트에 대한 핀 할당
   - 같은 PACKAGE_PIN을 두 포트 이상에 할당
   - IOSTANDARD 누락
+  - 명령 뒤 줄 끝 주석에 ';' 없음 (Tcl에서 '#'은 명령 첫머리에서만 주석이며,
+    `... ## 설명`은 set_property 인자로 해석되어 핀이 적용되지 않음. `...; ## 설명`으로 작성)
   - clk 포트에 create_clock 없음
 """
 import re
@@ -40,9 +42,12 @@ def top_ports(path, top):
 def xdc_pins(path):
     pins, errors, clocks = {}, [], set()
     for no, line in enumerate(open(path, encoding="utf-8"), 1):
-        line = line.split("#", 1)[0].strip()
+        code, hash_mark, _ = line.partition("#")
+        line = code.strip()
         if not line:
             continue
+        if hash_mark and not line.endswith(";"):
+            errors.append("%s:%d 줄 끝 주석 앞에 ';' 없음 (';#'으로 작성)" % (path, no))
         port = re.search(r"get_ports\s+\{?\s*(\w+(?:\[\d+\])?)", line)
         if not port:
             continue
