@@ -98,8 +98,15 @@ initial begin
     // ===== Collective: 진행 방향 차량이 ETA가 더 짧으면 선택 =====
     set_car(0, 3, CAR_MOVING, DIR_UP, 9'b000100000, 2, CT_NORMAL);   // 3층 상승 중, 6층 대기, 구간 잔여 2초
     set_car(1, 9, CAR_IDLE, DIR_NONE, 0, 0, CT_NONE);
-    press(12'd1 << 4);                                    // '5': A = 2 + (2-1) = 3 < B = 4
-    expect_req(0, 5, 1, CT_NORMAL, "Collective: moving car A (ETA 3) beats idle B (ETA 4)");
+    // 상승 중에는 최상단(6층)에서만 정차하므로 5층 호출은 6층 정차 후 하강하며 처리: A = 2 + 2 + 2 + 1 = 7 > B = 4
+    press(12'd1 << 4);
+    expect_req(1, 5, 1, CT_NORMAL, "Collective: A (ETA 7, 5 served on the way down) loses to idle B (ETA 4)");
+    do_accept(2'b10);
+    // 7층은 최상단 위라 중간 정차 없이 도착: A = 2 + (4-1) = 5 < B(1층 대기) = 6
+    set_car(0, 3, CAR_MOVING, DIR_UP, 9'b000100000, 2, CT_NORMAL);
+    set_car(1, 1, CAR_IDLE, DIR_NONE, 0, 0, CT_NONE);
+    press(12'd1 << 6);
+    expect_req(0, 7, 1, CT_NORMAL, "Collective: moving car A (ETA 5, floor 6 passed) beats idle B (ETA 6)");
     do_accept(2'b01);
     set_car(0, 3, CAR_MOVING, DIR_UP, 9'b000100000, 2, CT_NORMAL);
     press(12'd1 << 1);                                    // '2': A는 상승 중 아래층이라 수락 불가 -> B(거리 7)

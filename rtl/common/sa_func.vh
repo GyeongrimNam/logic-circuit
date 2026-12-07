@@ -76,12 +76,16 @@ function [TIME_W-1:0] stop_time;
     end
 endfunction
 
-// m에 f층이 있는가 (탑승 정차 층)
+// f층이 탑승 정차인가
+//   m에 f층이 있고, 하강 중이거나 상승 중 f층 위에 남은 탑승 층이 없을 때(최상단) 정차
+//   상승 중에는 중간 탑승 층을 통과하고, 최상단에서 방향을 바꾼 뒤 하강하며 정차 (O-4 대안)
 function is_pickup_stop;
     input [NUM_FLOORS-1:0] m;
     input [FLOOR_W-1:0]    f;
+    input [1:0]            dir;
     begin
-        is_pickup_stop = ((m & bit_of(f)) != 0);
+        is_pickup_stop = ((m & bit_of(f)) != 0) &&
+                         ((dir != DIR_UP) || ((m & mask_above(f)) == 0));
     end
 endfunction
 
@@ -116,27 +120,44 @@ function [1:0] next_dir;
 endfunction
 
 // 호출 층 c까지의 ETA(초). can_accept가 참인 차량에만 의미가 있음
-//   IDLE:    거리 x MOVE_TIME
-//   MOVING:  현재 구간 잔여 + (거리 - 1) x MOVE_TIME + 사이 정차 수 x NORMAL_STOP_TIME
-//   STOPPED: 현재 정차 잔여 + 거리 x MOVE_TIME + 사이 정차 수 x NORMAL_STOP_TIME
+//   IDLE:             거리 x MOVE_TIME
+//   하강 중(MOVING/STOPPED): 현재 구간 잔여 + 거리 x MOVE_TIME + 사이 정차 수 x NORMAL_STOP_TIME
+//                     (MOVING은 현재 구간 잔여가 첫 층 이동을 포함하므로 거리 - 1)
+//   상승 중: 상승 중에는 최상단에서만 정차하므로 최상단 top = max(m의 최상단 층, c)
+//            c가 최상단이면 중간 정차 없이 도착 (잔여 + 거리 x MOVE_TIME)
+//            c가 최상단 아래면 top까지 상승 + top 정차 + 하강하며 c까지 + 사이 정차 수
 function [ETA_W-1:0] eta_calc;
     input [1:0]            state;
+    input [1:0]            dir;
     input [FLOOR_W-1:0]    cur;
     input [TIME_W-1:0]     remaining;
     input [NUM_FLOORS-1:0] m;
     input [FLOOR_W-1:0]    c;
-    integer dist, n, t;
+    integer dist, n, t, i, topf, lead;
     reg [FLOOR_W-1:0] lo, hi;
     begin
         dist = (c > cur) ? (c - cur) : (cur - c);
         lo   = (c > cur) ? cur : c;
         hi   = (c > cur) ? c : cur;
         n    = popcount(m & mask_above(lo) & mask_below(hi));   // cur와 c 사이에 이미 배정된 정차 층
-        case (state)
-            CAR_MOVING:  t = remaining + (dist - 1) * MOVE_TIME + n * NORMAL_STOP_TIME;
-            CAR_STOPPED: t = remaining + dist * MOVE_TIME + n * NORMAL_STOP_TIME;
-            default:     t = dist * MOVE_TIME;
-        endcase
+        lead = (state == CAR_MOVING) ? 1 : 0;                   // MOVING: 잔여가 첫 층 이동 포함
+        topf = 0;                                               // cur 위의 최상단 탑승 층 (없으면 0)
+        for (i = 1; i <= NUM_FLOORS; i = i + 1)
+            if (m[i-1] && i > cur) topf = i;
+        if (state != CAR_IDLE && dir == DIR_UP && topf > c) begin
+            // 최상단까지 상승, 정차 후 하강하며 c에서 정차. 내려오는 길의 정차는 c와 최상단 사이
+            n = popcount(m & mask_above(c) & mask_below(topf));
+            t = remaining + (topf - cur - lead) * MOVE_TIME + NORMAL_STOP_TIME
+                          + (topf - c) * MOVE_TIME + n * NORMAL_STOP_TIME;
+        end else if (state != CAR_IDLE && dir == DIR_UP) begin
+            t = remaining + (dist - lead) * MOVE_TIME;          // c가 최상단: 통과만 하고 정차 없음
+        end else begin
+            case (state)
+                CAR_MOVING:  t = remaining + (dist - 1) * MOVE_TIME + n * NORMAL_STOP_TIME;
+                CAR_STOPPED: t = remaining + dist * MOVE_TIME + n * NORMAL_STOP_TIME;
+                default:     t = dist * MOVE_TIME;
+            endcase
+        end
         if (t > (1 << ETA_W) - 2) t = (1 << ETA_W) - 2;     // 최댓값은 "배정 불가" 전용
         eta_calc = t[ETA_W-1:0];
     end

@@ -38,18 +38,26 @@ initial begin
     tb_check_eq(can_accept(CAR_STOPPED, CT_NORMAL,   DIR_NONE, 1, CT_NORMAL,   5), 0, "U-ACC-1 dir NONE busy -> no");
     tb_check_eq(can_accept(CAR_IDLE,    CT_NONE,     DIR_NONE, 1, CT_NONE,     5), 0, "U-ACC-1 request NONE -> no");
 
-    // ---------- U-ETA-1: ETA (MOVE 2, NORMAL 3) ----------
-    tb_check_eq(eta_calc(CAR_IDLE,    3, 0, 9'b0,         7),  8, "U-ETA-1 IDLE up 4 floors = 4x2");
-    tb_check_eq(eta_calc(CAR_IDLE,    7, 0, 9'b0,         3),  8, "U-ETA-1 IDLE down 4 floors");
-    tb_check_eq(eta_calc(CAR_IDLE,    5, 0, 9'b0,         5),  0, "U-ETA-1 IDLE same floor = 0");
-    tb_check_eq(eta_calc(CAR_MOVING,  3, 1, 9'b0,         4),  1, "U-ETA-1 MOVING next floor = remaining");
-    tb_check_eq(eta_calc(CAR_MOVING,  3, 1, 9'b0,         7),  7, "U-ETA-1 MOVING rem 1 + 3 floors x2");
-    tb_check_eq(eta_calc(CAR_MOVING,  3, 1, 9'b000010000, 7), 10, "U-ETA-1 MOVING + 1 stop between (floor 5)");
-    tb_check_eq(eta_calc(CAR_MOVING,  3, 1, 9'b000111000, 7), 16, "U-ETA-1 MOVING + 3 stops between (4,5,6)");
-    tb_check_eq(eta_calc(CAR_MOVING,  3, 1, 9'b011000100, 7),  7, "U-ETA-1 stops at cur, c and beyond not counted");
-    tb_check_eq(eta_calc(CAR_MOVING,  8, 2, 9'b000100000, 4), 11, "U-ETA-1 MOVING down rem 2 + 3x2 + 1 stop (6)");
-    tb_check_eq(eta_calc(CAR_STOPPED, 5, 2, 9'b0,         3),  6, "U-ETA-1 STOPPED rem 2 + 2 floors x2");
-    tb_check_eq(eta_calc(CAR_STOPPED, 5, 2, 9'b000001000, 3),  9, "U-ETA-1 STOPPED + 1 stop between (4)");
+    // ---------- U-ETA-1: ETA (MOVE 2, NORMAL 3). 상승 중에는 최상단에서만 정차 (O-4 대안) ----------
+    // IDLE
+    tb_check_eq(eta_calc(CAR_IDLE,    DIR_NONE, 3, 0, 9'b0,         7),  8, "U-ETA-1 IDLE up 4 floors = 4x2");
+    tb_check_eq(eta_calc(CAR_IDLE,    DIR_NONE, 7, 0, 9'b0,         3),  8, "U-ETA-1 IDLE down 4 floors");
+    tb_check_eq(eta_calc(CAR_IDLE,    DIR_NONE, 5, 0, 9'b0,         5),  0, "U-ETA-1 IDLE same floor = 0");
+    // 상승 중, c가 최상단: 중간 정차 없이 통과
+    tb_check_eq(eta_calc(CAR_MOVING,  DIR_UP,   3, 1, 9'b0,         4),  1, "U-ETA-1 MOVING up next floor = remaining");
+    tb_check_eq(eta_calc(CAR_MOVING,  DIR_UP,   3, 1, 9'b0,         7),  7, "U-ETA-1 MOVING up rem 1 + 3 floors x2");
+    tb_check_eq(eta_calc(CAR_MOVING,  DIR_UP,   3, 1, 9'b000010000, 7),  7, "U-ETA-1 MOVING up, floor 5 passed (no stop), c top");
+    tb_check_eq(eta_calc(CAR_MOVING,  DIR_UP,   3, 1, 9'b000111000, 7),  7, "U-ETA-1 MOVING up, floors 4,5,6 passed, c top");
+    tb_check_eq(eta_calc(CAR_STOPPED, DIR_UP,   5, 2, 9'b0,         7),  6, "U-ETA-1 STOPPED up rem 2 + 2 floors x2");
+    // 상승 중, c가 최상단 아래: 최상단까지 상승, 정차 후 하강하며 c에서 정차
+    tb_check_eq(eta_calc(CAR_MOVING,  DIR_UP,   3, 1, 9'b010000100, 7), 14, "U-ETA-1 MOVING up, top 8: 1 + 4x2 + 3 + 1x2");
+    tb_check_eq(eta_calc(CAR_MOVING,  DIR_UP,   3, 1, 9'b010000000, 5), 18, "U-ETA-1 MOVING up, top 8, c 5: 1 + 4x2 + 3 + 3x2");
+    tb_check_eq(eta_calc(CAR_MOVING,  DIR_UP,   3, 1, 9'b010100000, 5), 21, "U-ETA-1 MOVING up, top 8, c 5, stop at 6 on way down +3");
+    tb_check_eq(eta_calc(CAR_STOPPED, DIR_UP,   5, 2, 9'b010000000, 7), 13, "U-ETA-1 STOPPED up, top 8: 2 + 3x2 + 3 + 1x2");
+    // 하강 중
+    tb_check_eq(eta_calc(CAR_MOVING,  DIR_DOWN, 8, 2, 9'b000100000, 4), 11, "U-ETA-1 MOVING down rem 2 + 3x2 + 1 stop (6)");
+    tb_check_eq(eta_calc(CAR_STOPPED, DIR_DOWN, 5, 2, 9'b0,         3),  6, "U-ETA-1 STOPPED down rem 2 + 2 floors x2");
+    tb_check_eq(eta_calc(CAR_STOPPED, DIR_DOWN, 5, 2, 9'b000001000, 3),  9, "U-ETA-1 STOPPED down + 1 stop between (4)");
 
     // ---------- 정차 시간 ----------
     tb_check_eq(stop_time(CT_NORMAL,   1), 3, "stop_time NORMAL pickup");
@@ -68,8 +76,11 @@ initial begin
     tb_check_eq(next_dir(1, DIR_NONE, 9'b0,         1), DIR_NONE, "next_dir at dest");
 
     // ---------- 정차 판정 ----------
-    tb_check_eq(is_pickup_stop(9'b000100000, 6), 1, "is_pickup_stop yes");
-    tb_check_eq(is_pickup_stop(9'b000100000, 5), 0, "is_pickup_stop no");
+    tb_check_eq(is_pickup_stop(9'b000100000, 6, DIR_UP),   1, "is_pickup_stop up, top floor -> yes");
+    tb_check_eq(is_pickup_stop(9'b000100000, 5, DIR_UP),   0, "is_pickup_stop not in mask -> no");
+    tb_check_eq(is_pickup_stop(9'b010100000, 6, DIR_UP),   0, "is_pickup_stop up, floor above remains -> pass");
+    tb_check_eq(is_pickup_stop(9'b010100000, 8, DIR_UP),   1, "is_pickup_stop up, top floor 8 -> yes");
+    tb_check_eq(is_pickup_stop(9'b010100000, 6, DIR_DOWN), 1, "is_pickup_stop down -> yes at 6");
     tb_check_eq(is_dest_stop(9'b0,         1, 1), 1, "is_dest_stop empty mask at dest");
     tb_check_eq(is_dest_stop(9'b000100000, 1, 1), 0, "is_dest_stop other pickup left");
     tb_check_eq(is_dest_stop(9'b000000001, 1, 1), 1, "is_dest_stop only own floor");

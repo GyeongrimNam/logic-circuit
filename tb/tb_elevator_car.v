@@ -118,12 +118,13 @@ initial begin
     wait_edges(2); tb_check_eq(cur, 3, "T2 cur = 3");
     send(CT_NORMAL, 2, 1); tb_check(got === 0, "U-CAR-3 UP rejects 2 (< cur)");
     wait_edges(100);
-    chk(0, K_PK, CT_NORMAL, 12, 4, "U-CAR-3 pickup 4");
-    chk(1, K_DP, CT_NORMAL, 20, 4, "U-CAR-3 depart 4");
-    chk(2, K_PK, CT_NORMAL, 28, 6, "U-CAR-3 pickup 6");
-    chk(3, K_DP, CT_NORMAL, 36, 6, "U-CAR-3 depart 6");
-    chk(4, K_PK, CT_NORMAL, 44, 8, "U-CAR-3 pickup 8");
-    chk(5, K_DP, CT_NORMAL, 52, 8, "U-CAR-3 depart 8, then descend");
+    // 상승 중에는 4, 6층을 통과하고 최상단 8층에서만 정차, 하강하며 6 -> 4 정차 (O-4 대안)
+    chk(0, K_PK, CT_NORMAL, 28, 8, "U-CAR-3 pickup 8 (top, 4 and 6 passed)");
+    chk(1, K_DP, CT_NORMAL, 36, 8, "U-CAR-3 depart 8, then descend");
+    chk(2, K_PK, CT_NORMAL, 44, 6, "U-CAR-3 pickup 6 on the way down");
+    chk(3, K_DP, CT_NORMAL, 52, 6, "U-CAR-3 depart 6");
+    chk(4, K_PK, CT_NORMAL, 60, 4, "U-CAR-3 pickup 4 on the way down");
+    chk(5, K_DP, CT_NORMAL, 68, 4, "U-CAR-3 depart 4");
     chk(6, K_DS, CT_NORMAL, 80, 1, "U-CAR-3 destination 1 (+80)");
     chk(7, K_DN, CT_NORMAL, 88, 1, "U-CAR-3 trip_done (+88)");
     tb_check_eq(ev_n, 8, "T2 event count");
@@ -209,12 +210,12 @@ initial begin
     wait_edges(3);
     send(CT_NORMAL, 4, 1);                                  // 4층 도착 에지와 같은 사이클
     tb_check(got === 1, "E-12 request for the arriving floor accepted");
-    tb_check(st === CAR_STOPPED && cur == 4, "E-12 car stops at 4 (does not pass it)");
+    tb_check(st === CAR_MOVING && cur == 4 && pend === 9'b000101000, "E-12 4 passed on the way up (6 above), call kept for the way down");
     wait_edges(80);
-    chk(0, K_PK, CT_NORMAL,  4, 4, "E-12 pickup 4 on the arrival edge");
-    chk(1, K_DP, CT_NORMAL, 12, 4, "E-12 depart 4");
-    chk(2, K_PK, CT_NORMAL, 20, 6, "E-12 pickup 6");
-    chk(3, K_DP, CT_NORMAL, 28, 6, "E-12 depart 6");
+    chk(0, K_PK, CT_NORMAL, 12, 6, "E-12 pickup 6 (top)");
+    chk(1, K_DP, CT_NORMAL, 20, 6, "E-12 depart 6");
+    chk(2, K_PK, CT_NORMAL, 28, 4, "E-12 pickup 4 on the way down");
+    chk(3, K_DP, CT_NORMAL, 36, 4, "E-12 depart 4");
     chk(4, K_DS, CT_NORMAL, 48, 1, "E-12 destination 1");
     chk(5, K_DN, CT_NORMAL, 56, 1, "E-12 trip_done");
     reset_car(5);

@@ -131,7 +131,7 @@ module dispatcher #(
     always @(*) begin
         best_ok = 1'b0;  best_car = 0;  best_eta = 0;
         for (kb = 0; kb < NUM_CARS; kb = kb + 1) begin
-            eta_k = eta_calc(car_state[kb*2 +: 2], car_floor[kb*FLOOR_W +: FLOOR_W],
+            eta_k = eta_calc(car_state[kb*2 +: 2], car_dir[kb*2 +: 2], car_floor[kb*FLOOR_W +: FLOOR_W],
                              car_remaining[kb*TIME_W +: TIME_W],
                              car_pending[kb*NUM_FLOORS +: NUM_FLOORS], rq_pick);
             if (rq_have && can_accept(car_state[kb*2 +: 2], car_call_type[kb*2 +: 2],
