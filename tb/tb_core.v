@@ -227,10 +227,10 @@ initial begin
     power_up(4'd6, 2, 1);
     press_key(7);                                        // '8'층: A(거리 6) < B(거리 7)
     tb_check(ctA === CT_NORMAL && dirA === DIR_UP, "S-5 A goes up for floor 8");
-    press_key(5);                                        // '6'층: 상승 중인 A가 추가 수락 (B는 거리 5)
-    tb_check(pendA[5] === 1'b1 && pendA[7] === 1'b1 && ctB === CT_NONE, "S-5 A took both 6 and 8, B untouched");
+    press_key(8);                                        // '9'층: 최상단 위라 상승 중인 A가 추가 수락 (A ETA < B ETA)
+    tb_check(pendA[7] === 1'b1 && pendA[8] === 1'b1 && ctB === CT_NONE, "S-5 A took both 8 and 9, B untouched");
     wait_idle_all(800);
-    tb_check(pk_n === 2 && pk_car[0] === 0 && pk_fl[0] === 6 && pk_car[1] === 0 && pk_fl[1] === 8, "S-5 stop order 6 then 8 by car A");
+    tb_check(pk_n === 2 && pk_car[0] === 0 && pk_fl[0] === 9 && pk_car[1] === 0 && pk_fl[1] === 8, "S-5 stop order 9 (top) then 8 on the way down, by car A");
 
     // =============== S-8 일반 호출과 외출 동시 입력 ===============
     power_up(4'd6, 9, 8);

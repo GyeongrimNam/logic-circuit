@@ -3,6 +3,7 @@
 // 엘리베이터 1대: 배정된 호출 관리, Collective Control, 이동·정차 Counter, FSM, 운행 이벤트
 //   (docs/design/architecture.md 4.3, 5절). A·B에 같은 모듈을 인스턴스화합니다.
 //   상태 IDLE / MOVING / STOPPED, 방향은 dir 변수, 운행 종류는 ctype, 남은 탑승 층은 m(Bitmask)
+//   상승 중에는 최상단 탑승 층에서만 정차하고 하강하며 나머지 층에 정차 (O-4 대안, is_pickup_stop)
 //   이벤트(pickup/depart/destination/trip_done)는 전이가 일어나는 에지 직전 사이클의 1클럭 조합 신호
 module elevator_car #(
     parameter NUM_FLOORS         = `SA_NUM_FLOORS,
@@ -93,10 +94,10 @@ module elevator_car #(
                 f = (dir == DIR_UP) ? cur + 1'b1 : cur - 1'b1;
                 n_cur = f;
                 load  = 1'b1;
-                if (is_pickup_stop(m_eff, f) || is_dest_stop(m_eff, f, dest)) begin
+                if (is_pickup_stop(m_eff, f, dir) || is_dest_stop(m_eff, f, dest)) begin
                     n_st = CAR_STOPPED;
-                    load_t = stop_time(ctype, is_pickup_stop(m_eff, f));
-                    ev_pickup = is_pickup_stop(m_eff, f);
+                    load_t = stop_time(ctype, is_pickup_stop(m_eff, f, dir));
+                    ev_pickup = is_pickup_stop(m_eff, f, dir);
                     ev_dest   = is_dest_stop(m_eff, f, dest);
                 end
             end
