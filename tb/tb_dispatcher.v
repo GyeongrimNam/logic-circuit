@@ -180,20 +180,24 @@ initial begin
     tb_check_eq(unass, 0, "U-DSP-3 no call registered");
     tb_check_eq(warns - w0, 0, "U-DSP-3 no warning for invalid keys");
 
-    // ===== U-DSP-1/2: 우선순위 (0 > # > 일반 낮은 층) =====
+    // ===== U-DSP-1/2: 특수 요청 우선 배정 및 일반 호출 보존 =====
     ob_ready = 1; ret_ready = 1; hs = HS_AWAY;                      // 둘 다 유효하게 만든 인위적 상태
     press((12'd1 << KEY_0) | (12'd1 << KEY_HASH) | 12'b000010100);  // '0', '#', '3', '5'
     expect_req(0, 1, 6, CT_RETURN, "U-DSP-1 '0' wins over '#' and numbers (RETURN pick 1, dest home)");
-    tb_check_eq(unass, 0, "U-DSP-1 losing keys discarded (O-5)");
+    tb_check_eq(unass, 9'b000010100, "U-DSP-1 floors 3 and 5 both queued");
     do_accept(2'b01); ret_ready = 0; hs = HS_HOME;
     tb_check(ctype === CT_RETURN, "call type RETURN");
+    expect_req(0, 5, 1, CT_NORMAL, "RR serves retained floor 5"); do_accept(2'b01);
+    expect_req(0, 3, 1, CT_NORMAL, "RR wraps to retained floor 3"); do_accept(2'b01);
     press((12'd1 << KEY_HASH) | 12'b000000010);                     // '#', '2'
     expect_req(0, 6, 1, CT_OUTBOUND, "U-DSP-1 '#' wins over number (OUTBOUND pick home, dest 1)");
-    do_accept(2'b01); ob_ready = 0; hs = HS_PREP_OUT; tick(3);
+    do_accept(2'b01); ob_ready = 0; hs = HS_PREP_OUT;
+    expect_req(0, 2, 1, CT_NORMAL, "floor 2 retained alongside outbound"); do_accept(2'b01);
     ob_ready = 1; hs = HS_HOME;
     press(12'b001000100);                                           // '3', '7'
-    expect_req(0, 3, 1, CT_NORMAL, "U-DSP-1 lowest floor first among numbers"); do_accept(2'b01);
-    tb_check_eq(unass, 0, "U-DSP-1 higher floor discarded");
+    expect_req(0, 3, 1, CT_NORMAL, "U-DSP-1 RR selects floor 3 after floor 2"); do_accept(2'b01);
+    tb_check_eq(unass, 9'b001000000, "U-DSP-1 higher floor retained");
+    expect_req(0, 7, 1, CT_NORMAL, "floor 7 assigned next"); do_accept(2'b01);
     ret_ready = 0; hs = HS_HOME;
     press((12'd1 << KEY_0) | (12'd1 << 3));                         // 무효 '0' + '4'
     expect_req(0, 4, 1, CT_NORMAL, "U-DSP-2 invalid '0' excluded from priority"); do_accept(2'b01);

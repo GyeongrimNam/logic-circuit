@@ -236,7 +236,7 @@ initial begin
     power_up(4'd6, 9, 8);
     key_down(KEY_HASH); key_down(2); tick(DB + 6); key_up(KEY_HASH); key_up(2); tick(DB + 6);
     tb_check(hs === HS_PREP_OUT && ctB === CT_OUTBOUND, "S-8 '#' wins over simultaneous '3'");
-    tb_check(unass === 0 && stA === CAR_IDLE, "S-8 simultaneous normal call discarded (O-5)");
+    tb_check(unass === 0 && ctA === CT_NORMAL && pendA[2], "S-8 simultaneous floor 3 assigned to A");
 
     // =============== E-13 운행 중 Reset ===============
     tick(30);
