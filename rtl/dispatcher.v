@@ -1,6 +1,6 @@
 `timescale 1ns / 1ps
 `include "sa_params.vh"
-// 호출 관리와 배정: 유효 입력 필터, Priority Encoder, 미배정 호출 Bitmask, Round Robin, ETA, Handshake
+// 호출 관리와 배정: 유효 입력 필터, 미배정 호출 Bitmask, Round Robin, ETA, Handshake
 //   (docs/design/scheduling.md, architecture.md 4.2)
 //   - 요청은 한 번에 1개: 발행 사이클(v_r = 1)에 차량이 수락하면 확정, 거절이면 호출 유지
 //   - 외출·귀가 요청은 발행 전과 수락 사이클 모두 유효 조건을 다시 확인하고, 무효면 경고음 없이 폐기
@@ -67,7 +67,7 @@ module dispatcher #(
     assign warning           = warn_r;
     assign unassigned_calls  = unassigned;
 
-    // ===== 3. 키 유효 필터 + Priority Encoder (0 > # > 일반 낮은 층) =====
+    // ===== 3. 키 유효 필터 및 동시 일반 호출 접수 =====
     wire special_busy = (spec_type != CT_NONE) || (v_r && type_r != CT_NORMAL);
 
     reg [NUM_FLOORS-1:0] dup;                        // 이미 처리 중인 층
@@ -84,14 +84,6 @@ module dispatcher #(
     wire                  k_ret  = key_trigger[KEY_0] && ok_ret && !special_busy;
     wire                  k_out  = key_trigger[KEY_HASH] && ok_out && !special_busy;
     wire [NUM_FLOORS-1:0] k_norm = key_trigger[NUM_FLOORS-1:0] & ~dup;
-
-    reg [FLOOR_W-1:0] k_floor;                       // k_norm 중 가장 낮은 층 (1부터)
-    integer kf;
-    always @(*) begin
-        k_floor = 0;
-        for (kf = NUM_FLOORS - 1; kf >= 0; kf = kf - 1)
-            if (k_norm[kf]) k_floor = kf[FLOOR_W-1:0] + 1'b1;
-    end
 
     // ===== 4. Round Robin: Pointer부터 순환하며 처음 1인 비트 =====
     reg               head_found;
@@ -179,12 +171,11 @@ module dispatcher #(
                 end
             end
 
-            // 키 입력 등록 (유효한 키 1개)
+            // 특수 요청과 일반 호출을 독립적으로 등록
             if (k_ret)               spec_type <= CT_RETURN;
             else if (k_out)          spec_type <= CT_OUTBOUND;
-            else if (k_norm != 0)    un_n[k_floor - 1] = 1'b1;
 
-            unassigned <= un_n;
+            unassigned <= un_n | k_norm;
         end
     end
 endmodule
